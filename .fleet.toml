@@ -21,3 +21,14 @@ rules   = ["subprocess-timeout"]
 [vendored]
 conventions_ratchet = { src = "scripts/conventions_ratchet.py", sha = "39ae7582b35fe8ef05441bb5cba65c38b0dfad3f", dest = "scripts/conventions_ratchet.py" }
 conventions_readers = { src = "scripts/conventions_readers.py", sha = "39ae7582b35fe8ef05441bb5cba65c38b0dfad3f", dest = "scripts/conventions_readers.py" }
+ratchet_baseline = { src = "scripts/ratchet_baseline.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/ratchet_baseline.py" }
+fleet_glossary = { src = "docs/fleet-glossary.md", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "docs/fleet-glossary.md" }
+glossary_ratchet = { src = "scripts/glossary_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/glossary_ratchet.py" }
+
+# [glossary_ratchet] -- scripts/glossary_ratchet.py fails when a tracked file gains a word the
+# fleet glossary (docs/fleet-glossary.md) or GLOSSARY.md lists under _Avoid_, beyond
+# .ratchets/glossary.json, and on a malformed or contradicting glossary entry. Existing uses
+# are baselined and may only shrink. Exit 3 (not confirmed) fails the gate.
+[glossary_ratchet]
+enabled  = true
+baseline = ".ratchets/glossary.json"
