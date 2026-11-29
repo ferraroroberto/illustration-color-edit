@@ -26,3 +26,7 @@ See `README.md` for setup, layout, and usage.
 
 - **Streamlit:** this project is Streamlit.
 - **Tab convention:** tab files `app/tab_*.py` expose `render_*` functions.
+
+## Naming
+
+Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`scripts/glossary_ratchet.py`) in the gate fails a new use of a word either lists under _Avoid_.
