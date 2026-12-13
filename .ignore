@@ -1,7 +1,10 @@
 # BEGIN vendored-copies (generated from .fleet.toml [vendored]; edit the manifest, not this block)
 /docs/fleet-glossary.md
+/docs/security-ratchet.md
 /scripts/conventions_ratchet.py
 /scripts/conventions_readers.py
 /scripts/glossary_ratchet.py
 /scripts/ratchet_baseline.py
+/scripts/security_ratchet.py
+/scripts/security_rules.yaml
 # END vendored-copies
