@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from common import color_swatch, load_semantic_palette, semantic_palette_store
+from common import color_swatch, escape_text, load_semantic_palette, semantic_palette_store
 from src.mapping_store import MappingStore
 from src.semantic_palette import SemanticPalette, auto_migrate_global_map
 
@@ -164,9 +164,10 @@ def _render_slot_table(palette: SemanticPalette) -> None:
     for name, slot in sorted(palette.slots.items()):
         with st.container(border=True):
             row = st.columns([3, 2, 2, 2, 1])
+            # security-exempt: the slot name and authored hex are escaped
             row[0].markdown(
-                f"{color_swatch(slot.authored)} **`{name}`**  "
-                f"<small>(authored {slot.authored})</small>",
+                f"{color_swatch(slot.authored)} **<code>{escape_text(name)}</code>**  "
+                f"<small>(authored {escape_text(slot.authored)})</small>",
                 unsafe_allow_html=True,
             )
             new_label = row[0].text_input(

@@ -134,6 +134,7 @@ def _render_strip_mode(
     columns_to_show = ["normal"] + list(cb_chosen)
     header_cols = st.columns(len(columns_to_show))
     for col, cb in zip(header_cols, columns_to_show):
+        # security-exempt: fixed headings built from the built-in simulation names and figures
         col.markdown(_column_header(cb), unsafe_allow_html=True)
     st.divider()
 
@@ -154,6 +155,7 @@ def _render_strip_mode(
                 bytes_ = _simulated_svg_bytes(path, cb, severity)
                 render_inline_svg(bytes_, height=180)
                 if cb != "normal" and risk.get(cb):
+                    # security-exempt: literal markup chosen by a boolean
                     st.markdown(_risk_dot(True) + "at risk", unsafe_allow_html=True)
         st.divider()
 
@@ -199,10 +201,12 @@ def _render_per_illustration(
     cols = st.columns(len(columns_to_show))
     for col, cb in zip(cols, columns_to_show):
         with col:
+            # security-exempt: fixed headings built from the built-in simulation names and figures
             st.markdown(_column_header(cb), unsafe_allow_html=True)
             bytes_ = _simulated_svg_bytes(path, cb, severity)
             render_inline_svg(bytes_, height=420)
             if cb != "normal" and risk.get(cb):
+                # security-exempt: literal markup chosen by a boolean
                 st.markdown(_risk_dot(True) + "at risk", unsafe_allow_html=True)
 
     if risk["collapsed_pairs"]:

@@ -55,6 +55,7 @@ def render() -> None:
     # strip stays tidy regardless of window width.
     gs = library.status_counts()
     cm = library.cmyk_status_counts()
+    # security-exempt: literal pipeline labels and integer counts, built by compact_status_counters
     st.markdown(
         compact_status_counters("Gray", gs) + compact_status_counters("CMYK", cm),
         unsafe_allow_html=True,

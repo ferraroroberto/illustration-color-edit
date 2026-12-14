@@ -7,6 +7,8 @@ lives here. Pure data logic stays in ``src/``.
 
 from __future__ import annotations
 
+import base64
+import html
 import logging
 import os
 import re
@@ -111,16 +113,36 @@ def cached_color_extract(path_str: str, mtime: float) -> dict[str, int]:
 
 
 # --------------------------------------------------------------------------- #
-# Inline rendering
+# HTML fragments
 # --------------------------------------------------------------------------- #
-def strip_xml_declaration(svg_bytes: bytes) -> str:
-    """Decode SVG bytes and drop the leading ``<?xml ... ?>`` so the markup
-    can be embedded directly inside HTML.
+# Everything handed to ``unsafe_allow_html=True`` is raw HTML, so any value read
+# from a file or typed by a user goes through ``escape_text`` first, and SVG
+# files are only ever shown through ``svg_img``.
+_MARKDOWN_PUNCTUATION = str.maketrans({c: f"&#{ord(c)};" for c in "\\`*_[]~$"})
+_SVG_ROOT_WITHOUT_NAMESPACE = re.compile(rb"<svg\b(?![^>]*\sxmlns\s*=)")
+
+
+def escape_text(value: object) -> str:
+    """Return ``value`` as text that neither HTML nor markdown will interpret."""
+    return html.escape(str(value)).translate(_MARKDOWN_PUNCTUATION)
+
+
+def svg_img(svg_bytes: bytes) -> str:
+    """Return an ``<img>`` tag showing ``svg_bytes``, fitted to its container.
+
+    An SVG loaded as an image cannot run script or fetch anything, and its
+    ``<style>`` rules stay inside it, so neighbouring previews that share class
+    names do not restyle each other. A root without a namespace gets one, since
+    an image (unlike inline markup) does not render without it.
     """
-    text = svg_bytes.decode("utf-8", errors="replace")
-    if text.lstrip().startswith("<?xml"):
-        text = text.split("?>", 1)[1].lstrip()
-    return text
+    body = _SVG_ROOT_WITHOUT_NAMESPACE.sub(
+        b'<svg xmlns="http://www.w3.org/2000/svg"', svg_bytes, count=1
+    )
+    data = base64.b64encode(body).decode("ascii")
+    return (
+        f'<img alt="SVG preview" src="data:image/svg+xml;base64,{data}" '
+        'style="width:100%;height:100%;object-fit:contain;">'
+    )
 
 
 def render_inline_svg(
@@ -129,23 +151,23 @@ def render_inline_svg(
     height: int = 480,
     aspect: str | None = None,
 ) -> None:
-    """Render raw SVG bytes inline. Strips XML decl so HTML doesn't choke.
+    """Show raw SVG bytes in a bordered preview box.
 
     If ``aspect`` is supplied (e.g. ``"1/1"``), the container uses
     ``width:100%`` + ``aspect-ratio`` instead of a fixed pixel height —
     useful when stacking previews in equal-width columns and you want
     them to share visible size with adjacent ``st.image`` panels.
     """
-    text = strip_xml_declaration(svg_bytes)
     if aspect:
         size_style = f"width:100%;aspect-ratio:{aspect};"
     else:
         size_style = f"height:{height}px;"
     wrapper = (
         f'<div style="background:#fff;border:1px solid #e0e0e0;border-radius:6px;'
-        f'padding:8px;{size_style}overflow:auto;display:flex;'
-        f'align-items:center;justify-content:center;">{text}</div>'
+        f'padding:8px;box-sizing:border-box;{size_style}overflow:hidden;display:flex;'
+        f'align-items:center;justify-content:center;">{svg_img(svg_bytes)}</div>'
     )
+    # security-exempt: the SVG is only a base64 image source, and the rest is numbers set by the caller
     st.markdown(wrapper, unsafe_allow_html=True)
 
 
@@ -181,14 +203,14 @@ def status_badge(status: str) -> str:
     }.get(status, "#9CA3AF")
     return (
         f'<span style="background:{color};color:#fff;padding:2px 8px;'
-        f'border-radius:10px;font-size:0.8em;">{status}</span>'
+        f'border-radius:10px;font-size:0.8em;">{escape_text(status)}</span>'
     )
 
 
 def color_swatch(hex_color: str, size: int = 22) -> str:
     return (
         f'<span style="display:inline-block;width:{size}px;height:{size}px;'
-        f'background:{hex_color};border:1px solid #aaa;border-radius:3px;'
+        f'background:{escape_text(hex_color)};border:1px solid #aaa;border-radius:3px;'
         f'vertical-align:middle;"></span>'
     )
 
@@ -234,8 +256,9 @@ def render_map_editor(
         for src in sorted(gm):
             entry = gm[src]
             row = st.columns([1, 2, 1, 2, 3, 1])
+            # security-exempt: the source hex from the config file is escaped, here and in color_swatch
             row[0].markdown(
-                f"{color_swatch(src)} <code>{src}</code>",
+                f"{color_swatch(src)} <code>{escape_text(src)}</code>",
                 unsafe_allow_html=True,
             )
             new_target = row[1].color_picker(
@@ -332,7 +355,7 @@ def compact_status_counters(label: str, counts: dict[str, int]) -> str:
     statuses sit on a single non-wrapping line via ``white-space:nowrap``.
     """
     parts = [
-        f'<span style="font-weight:600;margin-right:10px;">{label}</span>'
+        f'<span style="font-weight:600;margin-right:10px;">{escape_text(label)}</span>'
     ]
     for status in ("pending", "in_progress", "reviewed", "exported"):
         c = _STATUS_COLORS[status]

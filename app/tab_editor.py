@@ -22,6 +22,7 @@ from common import (
     cached_color_extract,
     color_sort_key,
     color_swatch,
+    escape_text,
     fresh_mapper,
     load_semantic_palette,
     open_in_explorer,
@@ -59,8 +60,9 @@ def render() -> None:
         illu.with_status("in_progress")
         store.save_illustration(illu)
 
+    # security-exempt: the file name is escaped here and the status inside status_badge
     st.markdown(
-        f"**File:** `{current}` &nbsp; **Status:** {status_badge(illu.status)}",
+        f"**File:** <code>{escape_text(current)}</code> &nbsp; **Status:** {status_badge(illu.status)}",
         unsafe_allow_html=True,
     )
 
@@ -144,20 +146,21 @@ def render() -> None:
         with st.container():
             # col weights: source | match | picker | hex-input | history | safety
             row = st.columns([1, 2, 1, 2, 3, 2])
+            # security-exempt: the parsed source hex is escaped and the use count is an integer
             row[0].markdown(
-                f"{color_swatch(src_hex)} <code>{src_hex}</code><br>"
+                f"{color_swatch(src_hex)} <code>{escape_text(src_hex)}</code><br>"
                 f"<small>{count} uses</small>",
                 unsafe_allow_html=True,
             )
 
             if sug.kind is MatchKind.EXACT:
                 badge = "<span style='color:#10B981'>● exact</span>"
-                detail = sug.label or ""
+                detail = escape_text(sug.label or "")
             elif sug.kind is MatchKind.NEAR:
                 badge = "<span style='color:#F59E0B'>● near</span>"
                 detail = (
-                    f"via <code>{sug.via}</code> · "
-                    f"Δ{cfg.matching.metric.upper()}={sug.distance:.2f}"
+                    f"via <code>{escape_text(sug.via)}</code> · "
+                    f"Δ{escape_text(cfg.matching.metric.upper())}={sug.distance:.2f}"
                 )
             else:
                 badge = "<span style='color:#EF4444'>● none</span>"
@@ -168,6 +171,7 @@ def render() -> None:
             has_override = src_hex in illu.overrides
             has_global = src_hex in global_map
             badge_col, reset_col = row[1].columns([2, 1])
+            # security-exempt: badge is a literal, and detail is literal text or escaped values
             badge_col.markdown(
                 f"{badge}<br><small>{detail}</small>", unsafe_allow_html=True
             )
