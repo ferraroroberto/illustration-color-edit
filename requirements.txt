@@ -1,8 +1,10 @@
-streamlit==1.55.0
-lxml==6.0.2
+streamlit==1.68.0
+lxml==6.1.0
 plotly==5.24.1
-pytest==8.3.4
+pytest==9.0.3
 pikepdf==10.7.2
+# Imported directly, and otherwise only pulled in by streamlit; pinned to hold the patched release.
+pillow==13.0.0
 
 # Security ratchet (scripts/security_ratchet.py) runs ruff's bandit codes from this venv.
 ruff>=0.10.0
