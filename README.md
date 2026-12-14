@@ -328,7 +328,7 @@ The app has twelve sidebar destinations organised as: **Library** ·
    quick risk audit, and a **per-illustration grid** that lists which
    color pairs collapse under which CB type. Severity slider 0.5–1.0;
    "Show only affected" filter. Operates at the SVG level (color
-   substitution + inline render) — fast across 20+ files.
+   substitution + in-browser render) — fast across 20+ files.
 4. **Editor** *(Grayscale)* — per-illustration editor. Side-by-side
    original vs. converted live preview, per-color picker with history
    suggestions, a per-row **↺ reset** that clears that color's per-file

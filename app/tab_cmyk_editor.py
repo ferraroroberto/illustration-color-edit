@@ -26,6 +26,7 @@ from common import (
     cached_color_extract,
     color_sort_key,
     color_swatch,
+    escape_text,
     load_semantic_palette,
     open_in_explorer,
     persistable_overrides,
@@ -246,6 +247,7 @@ def render() -> None:
         st.markdown("**CMYK soft-proof**")
         if cached_proof is None:
             # Empty placeholder matching the size of the other columns.
+            # security-exempt: literal markup; page_aspect is formatted from two numbers
             st.markdown(
                 f'<div style="background:#fafafa;border:1px dashed #d0d0d0;'
                 f'border-radius:6px;width:100%;aspect-ratio:{page_aspect};'
@@ -261,6 +263,7 @@ def render() -> None:
             _png_b64 = base64.b64encode(
                 cached_proof.preview_png.read_bytes()
             ).decode()
+            # security-exempt: a base64 image and a numeric aspect ratio inside literal markup
             st.markdown(
                 f'<div style="background:#fff;border:1px solid #e0e0e0;'
                 f'border-radius:6px;padding:8px;width:100%;'
@@ -304,19 +307,20 @@ def render() -> None:
         with st.container():
             # col weights: source | match | picker | hex-input | history | gamut | exact CMYK
             row = st.columns([1, 2, 1, 2, 3, 2, 2])
+            # security-exempt: the parsed source hex is escaped and the use count is an integer
             row[0].markdown(
-                f"{color_swatch(src_hex)} <code>{src_hex}</code><br>"
+                f"{color_swatch(src_hex)} <code>{escape_text(src_hex)}</code><br>"
                 f"<small>{count} uses</small>",
                 unsafe_allow_html=True,
             )
             if sug.kind is MatchKind.EXACT:
                 badge = "<span style='color:#10B981'>● exact</span>"
-                detail = sug.label or ""
+                detail = escape_text(sug.label or "")
             elif sug.kind is MatchKind.NEAR:
                 badge = "<span style='color:#F59E0B'>● near</span>"
                 detail = (
-                    f"via <code>{sug.via}</code> · "
-                    f"Δ{cfg.matching.metric.upper()}={sug.distance:.2f}"
+                    f"via <code>{escape_text(sug.via)}</code> · "
+                    f"Δ{escape_text(cfg.matching.metric.upper())}={sug.distance:.2f}"
                 )
             else:
                 badge = "<span style='color:#9CA3AF'>● no correction</span>"
@@ -330,6 +334,7 @@ def render() -> None:
             has_device_override = src_hex in illu.cmyk_device_overrides
             has_device_global = src_hex in cmyk_device_global
             badge_col, reset_col = row[1].columns([2, 1])
+            # security-exempt: badge is a literal, and detail is literal text or escaped values
             badge_col.markdown(
                 f"{badge}<br><small>{detail}</small>", unsafe_allow_html=True
             )

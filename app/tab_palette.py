@@ -30,9 +30,10 @@ import streamlit as st
 from common import (
     cached_color_extract,
     color_swatch,
+    escape_text,
     load_semantic_palette,
     numeric_metric_cell,
-    strip_xml_declaration,
+    svg_img,
 )
 from src.cmyk_gamut import cmyk_gamut_delta, cmyk_roundtrip_rgb
 from src.config import PROJECT_ROOT
@@ -296,13 +297,13 @@ _THUMB_WRAPPER = (
 )
 
 
-def _thumb_cell(svg_html: str, label: str) -> str:
+def _thumb_cell(svg_bytes: bytes, label: str) -> str:
     """One labelled thumbnail cell inside a diff card."""
     return (
         '<div>'
-        f'<div style="{_THUMB_WRAPPER}">{svg_html}</div>'
+        f'<div style="{_THUMB_WRAPPER}">{svg_img(svg_bytes)}</div>'
         '<div style="text-align:center;font-size:0.78em;color:#888;'
-        f'margin-top:6px;">{label}</div>'
+        f'margin-top:6px;">{escape_text(label)}</div>'
         '</div>'
     )
 
@@ -354,28 +355,25 @@ def _render_replace_visual_preview(
 
     cards: list[str] = []
     for filename, before_bytes, after_bytes, after_cmyk_bytes in visible:
-        before_svg = strip_xml_declaration(before_bytes)
-        after_svg = strip_xml_declaration(after_bytes)
         if after_cmyk_bytes is not None:
-            cmyk_svg = strip_xml_declaration(after_cmyk_bytes)
             body = (
                 '<div style="display:grid;'
                 'grid-template-columns:1fr auto 1fr auto 1fr;'
                 'gap:14px;align-items:center;">'
-                + _thumb_cell(before_svg, "before (RGB)")
+                + _thumb_cell(before_bytes, "before (RGB)")
                 + '<div style="color:#888;font-size:1.6em;font-weight:600;">→</div>'
-                + _thumb_cell(after_svg, "after (RGB)")
+                + _thumb_cell(after_bytes, "after (RGB)")
                 + '<div style="color:#888;font-size:1.6em;font-weight:600;">⇒</div>'
-                + _thumb_cell(cmyk_svg, "after (on press)")
+                + _thumb_cell(after_cmyk_bytes, "after (on press)")
                 + '</div>'
             )
         else:
             body = (
                 '<div style="display:grid;grid-template-columns:1fr auto 1fr;'
                 'gap:14px;align-items:center;">'
-                + _thumb_cell(before_svg, "before (RGB)")
+                + _thumb_cell(before_bytes, "before (RGB)")
                 + '<div style="color:#888;font-size:1.6em;font-weight:600;">→</div>'
-                + _thumb_cell(after_svg, "after (RGB)")
+                + _thumb_cell(after_bytes, "after (RGB)")
                 + '</div>'
             )
         cards.append(
@@ -383,7 +381,7 @@ def _render_replace_visual_preview(
             'padding:14px;">'
             f'<div style="font-weight:600;margin-bottom:10px;color:#333;'
             'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"'
-            f' title="{filename}">{filename}</div>'
+            f' title="{escape_text(filename)}">{escape_text(filename)}</div>'
             f'{body}'
             '</div>'
         )
@@ -397,6 +395,7 @@ def _render_replace_visual_preview(
         + "".join(cards) +
         '</div>'
     )
+    # security-exempt: file names are escaped and each SVG is only a base64 image source
     st.markdown(container, unsafe_allow_html=True)
     if overflow:
         st.caption(
@@ -666,15 +665,16 @@ def _render_swatch_detail_panel(
         else None
     )
     de_badge = numeric_metric_cell(de, suffix="ΔE")
+    # security-exempt: label, id and both hex values are escaped; de_badge is a formatted number
     st.markdown(
         f'<div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;">'
-        f'<div style="width:80px;height:80px;background:{preview_hex};'
+        f'<div style="width:80px;height:80px;background:{escape_text(preview_hex)};'
         f'border:2px solid #888;border-radius:6px;"></div>'
         f'<div>'
         f'<div style="font-size:1.05rem;font-weight:600;">'
-        f'{sw.label or "(unlabeled)"}</div>'
+        f'{escape_text(sw.label or "(unlabeled)")}</div>'
         f'<div style="color:#666;font-size:0.85rem;">'
-        f'id <code>{sw.id}</code> · source <code>{sw.source_hex}</code> '
+        f'id <code>{escape_text(sw.id)}</code> · source <code>{escape_text(sw.source_hex)}</code> '
         f'· {de_badge}'
         f'</div></div></div>',
         unsafe_allow_html=True,
@@ -706,8 +706,9 @@ def _render_swatch_detail_panel(
         for m in sw.members:
             files = color_to_files.get(m, [])
             mc1, mc2, mc3 = st.columns([2, 2, 1])
+            # security-exempt: the member hex is escaped, here and in color_swatch
             mc1.markdown(
-                f"{color_swatch(m)} <code>{m}</code>", unsafe_allow_html=True
+                f"{color_swatch(m)} <code>{escape_text(m)}</code>", unsafe_allow_html=True
             )
             mc2.caption(
                 f"{len(files)} illustration{'s' if len(files) != 1 else ''}"
@@ -743,9 +744,10 @@ def _render_swatch_actions(
     if sw is None:
         return
 
+    # security-exempt: the swatch id and label (or hex) are escaped
     st.markdown(
-        f"##### Actions  ·  <code>{sw.id}</code> "
-        f"<span style='color:#666'>{sw.label or sw.source_hex}</span>",
+        f"##### Actions  ·  <code>{escape_text(sw.id)}</code> "
+        f"<span style='color:#666'>{escape_text(sw.label or sw.source_hex)}</span>",
         unsafe_allow_html=True,
     )
 
