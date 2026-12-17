@@ -101,8 +101,7 @@ class RunSummary:
 
 
 def _build_pieces(cfg: AppConfig) -> tuple[MappingStore, LibraryManager]:
-    cfg_path = cfg.source_path or Path("config.json")
-    store = MappingStore(cfg_path, cfg.paths.metadata_dir)
+    store = cfg.mapping_store()
     library = LibraryManager(cfg.paths.input_dir, store)
     return store, library
 

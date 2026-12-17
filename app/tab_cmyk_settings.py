@@ -33,7 +33,7 @@ def _persist_settings(cfg) -> Path | None:
 
     Returns the path written, or None if no source config file is known.
     """
-    cfg_path = cfg.source_path or (Path(__file__).resolve().parent.parent / "config.json")
+    cfg_path = cfg.path_file or (Path(__file__).resolve().parent.parent / "config.json")
     if not cfg_path.is_file():
         return None
     raw = json.loads(cfg_path.read_text(encoding="utf-8"))

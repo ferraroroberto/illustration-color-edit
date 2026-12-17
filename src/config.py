@@ -9,6 +9,11 @@ Resolution order for each file:
   1. <project_root>/config.json           → <project_root>/config.example.json
   2. <project_root>/color-config.json     → <project_root>/color-config.json.example
   3. built-in defaults (last resort)
+
+The color maps (``global_color_map``, ``cmyk_correction_map``,
+``cmyk_device_overrides``) are read from and saved to ``color-config.json``
+only. ``config.json`` is read for them solely as a fallback for maps saved
+there before they moved (see :class:`src.mapping_store.MappingStore`).
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .device_cmyk import DeviceCmyk, normalize_device_cmyk_overrides
+from .mapping_store import MappingStore
 
 log = logging.getLogger(__name__)
 
@@ -212,7 +218,17 @@ class AppConfig:
     cmyk_export: CmykExportConfig = field(default_factory=CmykExportConfig)
     paths: PathsConfig = field(default_factory=PathsConfig)
     log_level: str = "INFO"
-    source_path: Optional[Path] = None
+    path_file: Optional[Path] = None
+    """The ``config.json`` (or ``config.example.json``) the paths were read from."""
+    color_file: Path = field(default_factory=lambda: PROJECT_ROOT / "color-config.json")
+    """Where color maps are saved. Always the real ``color-config.json``, even
+    when only the ``.example`` template was found, so a save never overwrites
+    the committed template."""
+
+    def mapping_store(self) -> MappingStore:
+        """Build the store for color maps and per-illustration mappings."""
+        legacy = self.path_file if self.path_file and self.path_file.name == "config.json" else None
+        return MappingStore(self.color_file, self.paths.metadata_dir, legacy_path=legacy)
 
     def ensure_dirs(self) -> None:
         """Create the configured input/output/metadata/cmyk directories if missing."""
@@ -294,12 +310,12 @@ def load_config() -> AppConfig:
         [PROJECT_ROOT / "config.json", PROJECT_ROOT / "config.example.json"],
         "config.json",
     )
-    color_file, color_raw = _load_raw(
+    _, color_raw = _load_raw(
         [PROJECT_ROOT / "color-config.json", PROJECT_ROOT / "color-config.json.example"],
         "color-config.json",
     )
 
-    cfg = AppConfig(source_path=path_file or color_file)
+    cfg = AppConfig(path_file=path_file, color_file=PROJECT_ROOT / "color-config.json")
 
     paths = path_raw.get("paths", {})
     base = path_file.parent if path_file else PROJECT_ROOT

@@ -3,9 +3,12 @@ Persistence for the global color map and per-illustration overrides.
 
 Two stores:
 
-* **Global color map** lives in ``config.json`` under ``global_color_map``.
+* **Global color map** lives in ``color-config.json`` under
+  ``global_color_map``, next to the CMYK correction map and device overrides.
   This is the canonical "this red always becomes this gray" registry shared
-  across the whole book.
+  across the whole book. ``config.json`` keeps only folder paths and export
+  settings; maps saved there before they moved are read as a fallback and
+  move into ``color-config.json`` on the next save (see ``legacy_path``).
 
 * **Per-illustration mapping** lives in ``metadata/<filename>.mapping.json``.
   It records: status (pending / in_progress / reviewed / exported), per-file
@@ -146,6 +149,13 @@ def _coerce_status(value: object) -> Status:
 # --------------------------------------------------------------------------- #
 # Atomic JSON IO
 # --------------------------------------------------------------------------- #
+def _read_json_object(path: Path) -> dict[str, object]:
+    """Read a JSON object from ``path``; ``{}`` if the file doesn't exist."""
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def _atomic_write_json(path: Path, payload: object) -> None:
     """Write ``payload`` to ``path`` atomically (tempfile + rename)."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,30 +180,60 @@ def _atomic_write_json(path: Path, payload: object) -> None:
 @dataclass
 class MappingStore:
     """
-    Manage the global color map (in ``config_path``) and per-illustration
-    overrides (in ``metadata_dir``).
+    Manage the color maps (in ``config_path``, i.e. ``color-config.json``) and
+    per-illustration overrides (in ``metadata_dir``).
+
+    ``legacy_path`` is the ``config.json`` that older versions saved the maps
+    into. A map missing or empty in ``config_path`` is read from there, and the
+    first save of that map moves it out of ``legacy_path`` so a later delete
+    cannot bring it back. Nothing else in ``legacy_path`` is touched.
 
     All hex codes are stored canonical-uppercase (``#RRGGBB``).
     """
 
     config_path: Path
     metadata_dir: Path
+    legacy_path: Optional[Path] = None
 
     def __post_init__(self) -> None:
         self.config_path = Path(self.config_path)
         self.metadata_dir = Path(self.metadata_dir)
+        if self.legacy_path is not None:
+            self.legacy_path = Path(self.legacy_path)
+
+    # ----- color-config.json access ---------------------------------------- #
+    def load_config_raw(self) -> dict[str, object]:
+        """Load the full ``color-config.json`` (or ``{}`` if it doesn't exist yet)."""
+        return _read_json_object(self.config_path)
+
+    def _legacy_raw(self) -> dict[str, object]:
+        if self.legacy_path is None or self.legacy_path == self.config_path:
+            return {}
+        return _read_json_object(self.legacy_path)
+
+    def _load_section(self, key: str) -> dict[str, object]:
+        """Return one map section, falling back to ``legacy_path`` while empty."""
+        section = self.load_config_raw().get(key) or {}
+        if not section:
+            section = self._legacy_raw().get(key) or {}
+        return section
+
+    def _save_section(self, key: str, value: object) -> None:
+        """Write one map section to ``config_path``; move it out of ``legacy_path``."""
+        raw = self.load_config_raw()
+        was_empty = not raw.get(key)
+        raw[key] = value
+        _atomic_write_json(self.config_path, raw)
+        legacy = self._legacy_raw()
+        if was_empty and key in legacy:
+            del legacy[key]
+            _atomic_write_json(self.legacy_path, legacy)
+            log.info("Moved %s from %s into %s", key, self.legacy_path, self.config_path)
 
     # ----- global map ------------------------------------------------------ #
-    def load_config_raw(self) -> dict[str, object]:
-        """Load the full ``config.json`` (or ``{}`` if it doesn't exist yet)."""
-        if not self.config_path.is_file():
-            return {}
-        return json.loads(self.config_path.read_text(encoding="utf-8"))
-
     def load_global_map(self) -> dict[str, dict[str, str]]:
         """Return the canonical-keyed global color map."""
-        raw = self.load_config_raw()
-        gm = raw.get("global_color_map", {}) or {}
+        gm = self._load_section("global_color_map")
         return {
             str(k).upper(): {
                 "target": str(v.get("target", "")).upper(),
@@ -204,7 +244,7 @@ class MappingStore:
         }
 
     def save_global_map(self, mapping: dict[str, dict[str, str]]) -> None:
-        """Persist the global color map back into ``config.json`` in place."""
+        """Persist the global color map into ``color-config.json``."""
         cleaned = {
             str(k).upper(): {
                 "target": str(v.get("target", "")).upper(),
@@ -213,9 +253,7 @@ class MappingStore:
             }
             for k, v in mapping.items()
         }
-        raw = self.load_config_raw()
-        raw["global_color_map"] = cleaned
-        _atomic_write_json(self.config_path, raw)
+        self._save_section("global_color_map", cleaned)
 
     def upsert_global_entry(
         self,
@@ -246,12 +284,11 @@ class MappingStore:
         """Return the canonical-keyed CMYK pre-correction map.
 
         Mirrors :meth:`load_global_map` but reads ``cmyk_correction_map`` from
-        ``config.json``. Values are RGB→RGB pre-corrections that nudge colors
-        into a print-safe RGB starting point before the ICC profile does the
-        final CMYK conversion. See ``docs/cmyk-pipeline.md``.
+        ``color-config.json``. Values are RGB→RGB pre-corrections that nudge
+        colors into a print-safe RGB starting point before the ICC profile does
+        the final CMYK conversion. See ``docs/cmyk-pipeline.md``.
         """
-        raw = self.load_config_raw()
-        gm = raw.get("cmyk_correction_map", {}) or {}
+        gm = self._load_section("cmyk_correction_map")
         return {
             str(k).upper(): {
                 "target": str(v.get("target", "")).upper(),
@@ -262,7 +299,7 @@ class MappingStore:
         }
 
     def save_cmyk_correction_map(self, mapping: dict[str, dict[str, str]]) -> None:
-        """Persist the CMYK pre-correction map back into ``config.json``."""
+        """Persist the CMYK pre-correction map into ``color-config.json``."""
         cleaned = {
             str(k).upper(): {
                 "target": str(v.get("target", "")).upper(),
@@ -271,9 +308,7 @@ class MappingStore:
             }
             for k, v in mapping.items()
         }
-        raw = self.load_config_raw()
-        raw["cmyk_correction_map"] = cleaned
-        _atomic_write_json(self.config_path, raw)
+        self._save_section("cmyk_correction_map", cleaned)
 
     def upsert_cmyk_correction_entry(
         self,
@@ -305,16 +340,13 @@ class MappingStore:
         These are not RGB pre-corrections. They are final CMYK percentage
         quads injected into the rendered PDF for matching source colors.
         """
-        raw = self.load_config_raw()
-        return normalize_device_cmyk_overrides(raw.get("cmyk_device_overrides", {}) or {})
+        return normalize_device_cmyk_overrides(self._load_section("cmyk_device_overrides"))
 
     def save_cmyk_device_overrides(
         self,
         mapping: dict[str, DeviceCmyk | dict[str, float] | str],
     ) -> None:
-        raw = self.load_config_raw()
-        raw["cmyk_device_overrides"] = serialize_device_cmyk_overrides(mapping)
-        _atomic_write_json(self.config_path, raw)
+        self._save_section("cmyk_device_overrides", serialize_device_cmyk_overrides(mapping))
 
     def upsert_cmyk_device_override(
         self,

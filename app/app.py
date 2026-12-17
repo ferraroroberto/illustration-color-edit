@@ -37,7 +37,6 @@ import streamlit as st  # noqa: E402
 
 from src.config import configure_logging, load_config  # noqa: E402
 from src.library_manager import LibraryManager  # noqa: E402
-from src.mapping_store import MappingStore  # noqa: E402
 
 import tab_batch, tab_editor, tab_global_map, tab_library, tab_settings  # noqa: E402, E401
 import tab_cmyk_editor, tab_cmyk_export, tab_cmyk_global_map, tab_cmyk_settings  # noqa: E402, E401
@@ -67,9 +66,8 @@ def _bootstrap() -> None:
     cfg.ensure_dirs()
     configure_logging(cfg.log_level)
 
-    cfg_path = cfg.source_path or (_PROJECT_ROOT / "config.json")
     st.session_state.config = cfg
-    st.session_state.store = MappingStore(cfg_path, cfg.paths.metadata_dir)
+    st.session_state.store = cfg.mapping_store()
     st.session_state.library = LibraryManager(cfg.paths.input_dir, st.session_state.store)
     st.session_state.current_file = None
     st.session_state.editor_picks = {}      # source_hex -> manual target_hex (current illustration)

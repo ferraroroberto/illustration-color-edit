@@ -34,10 +34,9 @@ def _write_json_in_place(path: Path, mutate) -> Path | None:
 
 def _persist_paths_and_png(cfg) -> Path | None:
     """Write paths + png_export back to config.json in place."""
-    cfg_path = cfg.source_path or (PROJECT_ROOT / "config.json")
-    # cfg.source_path can point to color-config.json — coerce to config.json.
-    if cfg_path.name != "config.json":
-        cfg_path = PROJECT_ROOT / "config.json"
+    # path_file can be config.example.json when no config.json exists yet; the
+    # example is a template and is never written to.
+    cfg_path = PROJECT_ROOT / "config.json"
 
     def _mutate(raw):
         raw["paths"] = {
@@ -56,7 +55,7 @@ def _persist_paths_and_png(cfg) -> Path | None:
 
 def _persist_matching_and_safety(cfg) -> Path | None:
     """Write matching + print_safety back to color-config.json in place."""
-    color_path = PROJECT_ROOT / "color-config.json"
+    color_path = cfg.color_file
 
     def _mutate(raw):
         raw["matching"] = {
