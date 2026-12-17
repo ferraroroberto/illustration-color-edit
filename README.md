@@ -281,6 +281,11 @@ root) or absolute.
 Hex codes are normalized to uppercase 6-digit `#RRGGBB` internally; you can
 write them in any case in the config.
 
+The three maps are read from and saved to `color-config.json` only; `config.json`
+keeps paths and export settings. A map that is missing or empty in
+`color-config.json` but present in `config.json` (saved there by older versions)
+is still read, and the first save of that map moves it into `color-config.json`.
+
 ## Running the Streamlit app
 
 ```powershell
