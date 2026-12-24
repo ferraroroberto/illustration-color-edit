@@ -1,7 +1,7 @@
 """The vendored security ratchet holds the tree to its committed scanner baseline.
 
 This repo's one verification command is pytest, so the ratchet runs here: ruff's bandit codes,
-Semgrep (registry packs plus scripts/security_rules.yaml) and pip-audit. It fails on a new High
+Semgrep (registry packs plus scripts/security_rules/) and pip-audit. It fails on a new High
 finding, or a new finding in a file the change touches, beyond .ratchets/security.json. Exit 3
 means a listed scanner is missing or did not answer, which is its own failure, never a pass.
 """

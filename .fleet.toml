@@ -19,12 +19,12 @@ rules   = ["subprocess-timeout"]
 
 # Vendor-verbatim copies from project-scaffolding; re-vendor with /propagate-vendored, never edit.
 [vendored]
-security_ratchet = { src = "scripts/ratchets/security_ratchet.py", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/security_ratchet.py" }
-security_rules = { src = "scripts/ratchets/security_rules.yaml", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/security_rules.yaml" }
-security_ratchet_doc = { src = "docs/security-ratchet.md", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "docs/security-ratchet.md" }
+security_ratchet = { src = "scripts/ratchets/security_ratchet.py", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "scripts/security_ratchet.py" }
+security_rules = { src = "scripts/ratchets/security_rules", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "scripts/security_rules" }
+security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "docs/security-ratchet.md" }
 conventions_ratchet = { src = "scripts/conventions_ratchet.py", sha = "39ae7582b35fe8ef05441bb5cba65c38b0dfad3f", dest = "scripts/conventions_ratchet.py" }
 conventions_readers = { src = "scripts/conventions_readers.py", sha = "39ae7582b35fe8ef05441bb5cba65c38b0dfad3f", dest = "scripts/conventions_readers.py" }
-ratchet_baseline = { src = "scripts/ratchets/ratchet_baseline.py", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/ratchet_baseline.py" }
+ratchet_baseline = { src = "scripts/ratchets/ratchet_baseline.py", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "scripts/ratchet_baseline.py" }
 fleet_glossary = { src = "docs/fleet-glossary.md", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "docs/fleet-glossary.md" }
 glossary_ratchet = { src = "scripts/glossary_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/glossary_ratchet.py" }
 
@@ -38,13 +38,13 @@ baseline = ".ratchets/glossary.json"
 
 # ---------------------------------------------------------------------------
 # Security ratchet. scripts/security_ratchet.py runs maintained scanners (ruff's
-# bandit codes, Semgrep with the registry packs and scripts/security_rules.yaml,
-# pip-audit), keys their findings into one list and fails on a new High finding
+# bandit codes, Semgrep with the registry packs and scripts/security_rules/,
+# pip-audit and gitleaks), keys their findings into one list and fails on a new High finding
 # or a new finding in a file the change touches, beyond .ratchets/security.json.
-# A listed tool that is not installed is exit 3 (not run), never a pass. semgrep
-# and pip-audit are isolated tools on PATH, not packages of this venv.
+# A listed tool that is not installed is exit 3 (not run), never a pass. semgrep,
+# pip-audit and gitleaks are isolated tools on PATH, not packages of this venv.
 # Mechanism + limits: docs/security-ratchet.md.
 [security_ratchet]
 enabled  = true
 baseline = ".ratchets/security.json"
-tools    = ["ruff", "semgrep", "pip-audit"]
+tools    = ["ruff", "semgrep", "pip-audit", "gitleaks"]

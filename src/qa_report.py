@@ -38,6 +38,7 @@ def _fmt_path(path: Path | None, base: Path) -> str:
     except ValueError:
         rel = path
     href = html.escape(str(rel).replace("\\", "/"))
+    # security-exempt: the target is a relative path of a file this run wrote, never an address
     return f'<a href="{href}">{html.escape(rel.name)}</a>'
 
 
