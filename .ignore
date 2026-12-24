@@ -6,5 +6,5 @@
 /scripts/glossary_ratchet.py
 /scripts/ratchet_baseline.py
 /scripts/security_ratchet.py
-/scripts/security_rules.yaml
+/scripts/security_rules/
 # END vendored-copies
